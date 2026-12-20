@@ -37,7 +37,7 @@ def plainLeaves (e : Evidence) (id leaf subleaf : Nat) : CpuidResult :=
 def plainCpu (e : Evidence) (id : Nat) : CpuModel :=
   .asReported
     { vendor := plainVendor e, cpuid := plainLeaves e id
-      result f n x := (e.knownResult f n x).getD 0#n
+      result f n x := (e.knownResult (plainVendor e) f n x).getD 0#n
       lacksMsr _ := true, features _ := false, vmx := .absent }
 
 def plainHost (lastCore : Nat) (e : Evidence) : Linux.Host where

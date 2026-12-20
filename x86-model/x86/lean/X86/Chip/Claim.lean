@@ -67,7 +67,8 @@ namespace X86
 /-- What a configuration is held to. -/
 inductive Evidence
   /-- The vendor's manual, less what docs/CLAIM.md and docs/GUESTS.md assume and docs/COVERAGE.md
-  lists as narrower, plus behaviour that its chips showed beyond it. -/
+  lists as narrower, plus behaviour that its chips showed beyond it. On Intel this includes
+  the fitted x87 functions, even without a measured family. -/
   | manual
   /-- As `manual`, for processors that all belong to this family: settled as `Chip/Standing` says,
   and with its exact results. docs/CLAIM.md says what this rests on. -/
@@ -87,15 +88,17 @@ def CpuModel.profile (c : CpuModel) : Evidence → Profile
   | .measured family => c.vendor.profile.seenOn family
 
 /-- The value a result must have, if the evidence fixes one. -/
-def Evidence.knownResult (f : ChipResult) (width : Nat) (inputs : List Nat) :
+def Evidence.knownResult (vendor : Vendor) (f : ChipResult) (width : Nat) (inputs : List Nat) :
     Evidence → Option (Bits width)
-  | .manual => none
+  | .manual => match vendor with
+    | .intel => IntelFunctions.all.knownResult f width inputs
+    | .amd => none
   | .measured family => family.knownResult f width inputs
 
 /-- The configuration could describe a real system. -/
 structure Config.Valid {n : Nat} (cfg : Config n) (e : Evidence) : Prop where
   profileCovers : ∀ i, ((cfg.cpu i).profile e).Le cfg.profile
-  resultFixed : ∀ i f width inputs y, e.knownResult f width inputs = some y →
+  resultFixed : ∀ i f width inputs y, e.knownResult (cfg.cpu i).vendor f width inputs = some y →
     (cfg.cpu i).result f width inputs = y
   fits : ∀ i, (cfg.cpu i).fits e
   covered : ∀ i, (cfg.cpu i).covered

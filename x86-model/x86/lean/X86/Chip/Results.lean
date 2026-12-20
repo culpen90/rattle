@@ -137,11 +137,10 @@ def Chip.undefinedResult (chip : Chip) (width : Nat) (x : Nat → Nat) (u : Chip
     if x 0 == 0 then none else some (if chip.isIntel then x 1 else 0)
   | .failedRandom | .realVerw => none
   | .rcp | .rsqrt | .rcp14 | .rsqrt14 | .rcpBf16 | .rsqrtBf16 | .sin | .cos | .tan | .atan | .exp2m1
-  | .log2 | .log2p1 | .pairedSin | .pairedCos
+  | .log2 | .log2p1 | .pairedSin | .pairedCos | .looseFunctions
   | .tileSumKeepsDenormal | .bf16FlushesEarly | .bf16DenormalScaled | .bf16InfinityInvalid
   | .bf16ScaleKeepsNan | .bf8SparesInfinity | .hf8SparesInfinity | .biasesAdjacent
   | .biasSkipsDenormal => none
-  | .looseFunctions => some 0
   | .logic | .mul | .imul | .div | .idiv | .shl | .shr | .sar | .rol | .ror | .rcl | .rcr | .shld
   | .shrd | .bitTest | .bsf | .bsr | .tzcnt | .lzcnt | .blsi | .blsmsk | .blsr | .andn | .bextr
   | .bzhi | .aaa | .aas | .daa | .das | .aam | .aad | .controlMove | .modeChange | .rolImm

@@ -13,7 +13,7 @@ Numbers in parentheses are entries of `MEMORY.md`.
 
 ## Main limits
 
-- **Tested, not proved.** The tests on chips ran on server parts only and left out the newest extensions. They are not part of this repository, whose checks miss most wrong results of instructions.
+- **Tested, not proved.** The original tests on chips ran on server parts only and left out the newest extensions. They are not part of this repository, whose checks miss most wrong results of instructions. The [Intel x87 results](#intel-x87-results) also draw on a separate hardware survey.
 - **Not free of errors.** Like any model of this size it has bugs and lacks cases, and the claim is false where one shows.
 - **One-sided.** The model also allows runs that no chip has, so a program that refines another in the model need not match it on a chip.
 - **Silent on side channels.** It says nothing of timing, caches, power or speculation, and a processor's requests do not bound what a chip touches. A value that the model leaves free may depend on secrets, so a statement about two runs carries over only if it holds of every pair.
@@ -81,8 +81,8 @@ The claim is about Intel's processors from Haswell and AMD's from Zen, bare or v
 ## Scope
 
 - **Covered:** Intel's processors from Haswell (small cores from Gracemont) and AMD's from Zen, bare or in a virtual machine, with no extension newer than the manuals listed under Sources in `../README.md`. A processor that reports a CPUID bit in `Feature.unknown`, or a feature that neither it nor a hypervisor provides, is not covered. Nor is a system where an unlisted feature works on only some of the processors that leave it unlisted, or any other that `Config.Valid` refuses, such as a part with LWP, or with AVX10 but AES turned off.
-- **Tested:** only the server parts in `Chip/Chip` and a few like them.
-- **Never tested:** Haswell, Broadwell, small cores and client parts.
+- **Tested directly:** only the server parts in `Chip/Chip` and a few like them.
+- **Outside the original tests:** Haswell, Broadwell, small cores and client parts. The external x87 survey covers examples of each.
   - We ran no chip on APX, AVX10.2, SHA512, SM3, SM4, AVX-IFMA, AVX-VNNI-INT8 and INT16, AVX-NE-CONVERT, CMPccXADD, MOVRS, the newer AMX instructions, VBITREV, VBMACOR and VBMACXOR, PREFETCHRST2, FRED, LKGS (on AMD the model follows the SDM, because the APM gives only its CPUID bit), NMI-source reporting, MWAIT without a monitor, LASS, Intel's address tags, enabled URDMSR and UWRMSR, RDMSRLIST, WRMSRLIST, WRMSRNS, or RDMSR with an immediate.
   - Nor did we test the effect of HRESET, PCONFIG, PBNDKB and most MSRs held by the platform, or the faults of AADD, AAND, AOR, AXOR and the enclave and Key Locker instructions.
   - Few cases ran port breakpoints, breakpoint masks, XSAVES of supervisor state or AMD's extensions to the interrupt controller.
@@ -92,14 +92,14 @@ The claim is about Intel's processors from Haswell and AMD's from Zen, bare or v
 
 A configuration is held to one of two levels of evidence. It is `Config.Valid` for a level if its profile allows at least that level's behaviours, and `Config.Exact` if it allows just those.
 
-**`manual`** allows what the vendor's manual allows, less the assumptions below and in `GUESTS.md` and the rules that `COVERAGE.md` lists as narrower. Some of these come from tests. It adds behaviour that the vendor's chips showed beyond the manual. Its profile is the vendor's side of `Chip/Standing`, with no choice settled.
+**`manual`** allows what the vendor's manual allows, less the assumptions below and in `GUESTS.md` and the rules that `COVERAGE.md` lists as narrower. Some of these come from tests. It adds behaviour that the vendor's chips showed beyond the manual. Its profile is the vendor's side of `Chip/Standing`, with no choice settled. For every covered Intel processor, `Config.Valid.resultFixed` also fixes the [x87 results](#intel-x87-results).
 
 **`measured`** names the true family of every processor, which a hypervisor may misreport. Apart from `Vendor.chipFeatures`, it does not fix which features the processor has. A family can only narrow its vendor's profile, so a chip that departs from a rule or quirk where no choice allows it needs a change to `manual`.
 
 - It settles what `Chip/Standing` lists as never or always seen on that family. A few rows, for what a hypervisor may carry out itself, stay open under a hypervisor in every profile (`showsBare`).
 - Many named choices still stay as under `manual`: 96 to 136 of 341 on an Intel family, and 130 to 337 of 382 on an AMD one.
 - It fixes most undefined results. Under `Choice.free` such a flag or result is any value. Without it, the value is the processor's own function of the operands and the old flags, which `Chip/Results` gives; `Chip/Standing` names the families that confirmed it. There is none for a failed RDRAND, or for CPUID above the last leaf under a hypervisor or at leaf 5 while MONITOR is off. Where VERW runs in an 8086 mode, ZF is as in protected mode.
-- It gives RCP, RSQRT, VRCP14, VRSQRT14, VRCPPH and VRSQRTPH the exact values in `Chip/Estimates`, and the x87 functions those in `Chip/AmdFunctions` and `Chip/IntelFunctions`. These were fitted to outputs. Before it rounds, an x87 function errs by less than 7 parts in 2^68, or 14 for the logarithms and F2XM1 (`ChipResult.slack`). The x87 functions and the double-precision estimates were checked only on samples. The BF16 estimates stay the processor's own functions, within their bounds.
+- It gives RCP, RSQRT, VRCP14, VRSQRT14, VRCPPH and VRSQRTPH the exact values in `Chip/Estimates`. It fixes AMD's x87 functions to `Chip/AmdFunctions` and keeps Intel's as under `manual`. These were fitted to outputs. Before it rounds, an x87 function errs by less than 7 parts in 2^68, or 14 for the logarithms and F2XM1 (`ChipResult.slack`). The x87 functions and the double-precision estimates were checked only on samples. The BF16 estimates stay the processor's own functions, within their bounds.
 - Whether XSAVE and XGETBV count a component in its initial state as in use stays free, since chips decide it from history that the model does not keep.
 
 In a sample of 104 million instructions from Ubuntu packages, each taken alone in 64-bit mode, we found more than one result for 9% under `manual` and for at most 0.011% on a named family. The sample leaves out system, far, I/O and segment-prefixed forms, and up to 1.4% of it never completed or was stuck. For the state at a fault we took 56 million memory instructions, made one instance of each form fault, and weighted it by how often the form occurs. We found more than one result for 3.7% on Zen 1, 2.0% on Zen 2 and under 0.02% on the others, and 21% never completed. These are lower bounds.
@@ -114,6 +114,31 @@ In a sample of 104 million instructions from Ubuntu packages, each taken alone i
 - A fixed result may fail rarely: one, now left free, did so once in 200,000 runs, and up to once in 1,000 beside a busy thread. On the nine families, under 5% of the settled entries rest on fewer than 100,000 runs. Without the runs that repeat a case, 85% rest on fewer than 100,000 and 43% on fewer than 1,000.
 - Many rows were not tried in every mode, in kernel code or on two threads of a core. Zen 1 and 2 ran only user code, in guests.
 - CPUID does not give the configuration of a guest: two guests named an older family, and most ran features that it did not list.
+
+### Intel x87 results
+
+On Intel, both levels use `Chip/IntelFunctions` for FSIN, FCOS, FSINCOS, FPTAN, FPATAN, F2XM1, FYL2X and FYL2XP1. The answer supplies the rounding step and C1, which comes from the cosine for FSINCOS. Both levels clear `looseFunctions` so that `Insn/X87/Arithmetic` applies `ChipResult.slack`. The vendor profile still allows `outsideDomainFree` and `unsetCodesFree`. No other Xeon results or features follow from this evidence.
+
+On 20 December 2026 at 18:00 UTC the [x87 survey](https://x87survey.org/results) reported zero differences in values or scored flags across 92 Intel runs on 78 models (about 1.55 trillion tests), including Haswell, Broadwell, client Core and Gracemont parts. The survey compares hardware with [softfpu 0.2.3](https://github.com/robertothais/softfpu/blob/bec381a37a7f298243cea330d8f0547569ddfeca/doc/transcendentals.md). The fitted polynomials agree after accounting for powers of two in the logarithm's reduced argument. Applying the fit to every covered Intel processor goes beyond the sample. The AMD rows compare against the Intel algorithm, so AMD still needs `measured` to fix its own x87 functions.
+
+The [Lean](../example/X86Example/X87.lean) and [AnTT](../example/X86Example/X87.antt) examples show what follows from `Config.Valid` and check survey cases 1421, 29493 and 29269 offline.
+
+The [Lean replay](../../x86-user/examples/IntelX87.lean) runs the eight instructions on `plainCpu .manual 0` using [45,610 Intel recordings](https://github.com/robertothais/softfpu/blob/bec381a37a7f298243cea330d8f0547569ddfeca/tests/transcendental.rs). They include all 384 [shared survey inputs](https://github.com/robertothais/x87-survey/blob/de576c5972e76d911f44fbd0a9865f76adebfd05/runner/data/shared.txt) across the four rounding modes. It checks 80-bit results, IE, ZE, OE, UE, PE, C1 and, for trigonometric instructions, C2. The recordings omit DE, unmasked exceptions, stack faults and noncanonical operands.
+
+Run from `x86-model/` with Lean. The replay needs no x86 hardware.
+
+```sh
+(
+  set -e
+  lake build X86.Proofs.Instances X86User.Exec.PlainHost
+  records=$(mktemp)
+  trap 'rm -f "$records"' EXIT
+  rev=bec381a37a7f298243cea330d8f0547569ddfeca
+  curl -fsSL "https://raw.githubusercontent.com/robertothais/softfpu/$rev/tests/data/x87-transcendentals.bin" -o "$records"
+  echo "6c42df3dcdad4b866956e4e692172eee01fe9b85e71aed689cfb2ddf51361a33  $records" | shasum -a 256 -c -
+  lake env lean --run x86-user/examples/IntelX87.lean "$records"
+)
+```
 
 ## What software relies on
 

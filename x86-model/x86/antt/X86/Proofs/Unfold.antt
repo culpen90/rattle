@@ -568,6 +568,7 @@ unfolding
   X86.Chip.X87Functions.step
   X86.Chip.X87Functions.setsC1
   X86.Chip.X87Functions.answer
+  X86.Chip.X87Functions.knownResult
   X86.Config.Config.Vendor-signature
   X86.Config.Config.Vendor-signatureEnd
   X86.Config.Config.CpuModel-reports

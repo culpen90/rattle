@@ -143,5 +143,14 @@ def answer (m : X87Functions) (f : ChipResult) (inputs : List Nat) : Nat :=
     let wanted := Extended.round c [] x.2.exact
     (step c x.1 wanted).toNat + (if wanted.up && m.setsC1 f then 32 else 0)
 
+/-- The eight instructions, including both results of FSINCOS, use the tight error bound. -/
+def knownResult (m : X87Functions) (f : ChipResult) (width : Nat) (inputs : List Nat) :
+    Option (Bits width) :=
+  match f with
+  | .sin | .cos | .tan | .atan | .exp2m1 | .log2 | .log2p1 | .pairedSin | .pairedCos =>
+    some (Bits.ofNat width (m.answer f inputs))
+  | .looseFunctions => some (Bits.ofNat width 0)
+  | _ => none
+
 end X87Functions
 end X86

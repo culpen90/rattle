@@ -1,0 +1,52 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- What a proof may use on an Intel processor without knowing its family.
+use X86.Base.Bits
+use X86.Chip.Chip.{Chip}
+use X86.Chip.Claim.{Config-Valid, Evidence-knownResult}
+use X86.Chip.Claim.Evidence.{manual, measured}
+use X86.Chip.IntelFunctions
+use X86.Chip.X87Functions
+use X86.Config.ChipResult.{ChipResult}
+use X86.Config.ChipResult.ChipResult.{cos, looseFunctions, pairedCos, pairedSin, rcp, sin}
+use X86.Config.Config.{Config}
+use X86.Config.Config.Vendor.{amd, intel}
+use X86.Init.{Fin, List, Nat, [], none, refl, some, ◌#◌, ◌∷◌, ◌≡◌}
+
+intel_sin : {n : Nat} {cfg : Config n}
+    → Config-Valid cfg manual
+    → (i : Fin n) → (cfg.cpu i).vendor ≡ intel
+    → (inputs : List Nat)
+    → ((cfg.cpu i).result sin 6 inputs
+        ≡ Bits.ofNat 6 (X87Functions.answer IntelFunctions.all sin inputs))
+      × ((cfg.cpu i).result looseFunctions 1 [] ≡ 0 # 1)
+unfolding Evidence-knownResult X87Functions.knownResult
+intel_sin valid i vendor inputs = (valid.resultFixed i sin 6 inputs _ (rw vendor),
+    valid.resultFixed i looseFunctions 1 [] _ (rw vendor))
+
+amd_open :
+    (f : ChipResult) (n : Nat) (xs : List Nat) → Evidence-knownResult amd f n xs manual ≡ none
+unfolding Evidence-knownResult
+amd_open f n xs = refl
+
+rcp_open : (xs : List Nat) → Evidence-knownResult intel rcp 32 xs manual ≡ none
+unfolding Evidence-knownResult X87Functions.knownResult
+rcp_open xs = refl
+
+-- Survey case 1421. Intel's FCOS needs step 1 and bit 5 for C1. The Zen fit needs neither.
+fcos_rounding :
+    let xs = [ 0x37F, 0xC009DE3EC026AB3E8F4E ] in
+    (Evidence-knownResult intel cos 6 xs manual ≡ some (33 # 6))
+    × (Evidence-knownResult intel cos 6 xs (measured Chip.skylake) ≡ some (33 # 6))
+    × (Evidence-knownResult amd cos 6 xs (measured Chip.zen4) ≡ some (0 # 6))
+unfolding X86.Proofs.Unfold.all
+fcos_rounding = (refl, refl, refl)
+
+-- Survey cases 29493 and 29269 use the same angle. FSINCOS changes the sine's rounding
+-- step by one and takes C1 from the cosine.
+paired_sine :
+    let xs = [ 0x37F, 0x401A9425CBB937DDB73C ] in
+    (Evidence-knownResult intel sin 6 xs manual ≡ some (0 # 6))
+    × (Evidence-knownResult intel pairedSin 6 xs manual ≡ some (1 # 6))
+    × (Evidence-knownResult intel pairedCos 6 xs manual ≡ some (32 # 6))
+unfolding X86.Proofs.Unfold.all
+paired_sine = (refl, refl, refl)

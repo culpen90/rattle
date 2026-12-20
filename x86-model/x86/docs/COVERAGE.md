@@ -133,7 +133,7 @@ Single instructions:
 - PF is free after BSF and BSR, and CF after TPAUSE and UMWAIT, even if the deadline has passed.
 - Outside 64-bit mode a near CALL to a bad target may pop the shadow stack (against SDM 2 CALL).
 - Any MMX instruction may ignore CR0.NE, as SSSE3 does.
-- An approximation that was not measured is any fixed function within the error bound. It need not be monotonic, nor be Intel's reference function for VRCP14 and VRSQRT14. Outside the domain of an x87 function it is any value.
+- An approximation that the evidence leaves open is any fixed function within the error bound. It need not be monotonic, nor be Intel's reference function for VRCP14 and VRSQRT14. Outside the domain of an x87 function it is any value.
 - On AMD an x87 function may be off by 1.5 units unless it rounds to nearest, and the domain of FYL2XP1 is that of APM 1 6.4.5, which is smaller than that of APM 5.
 
 ## Narrower than a manual
@@ -153,7 +153,7 @@ Here the model follows what processors do, or a manual, though a manual allows o
 
 ### Approximations and x87
 
-- **N9.** An approximate value, and C1 after an x87 function, is a fixed function of its inputs on each processor. What an x87 function does outside its domain may still vary. FSIN reports underflow (SDM 1 Table C-2 against 2 FSIN and APM 5), and FPTAN of a NaN pushes the NaN (against both manuals).
+- **N9.** An approximate value, and C1 after an x87 function, is a fixed function of its inputs on each processor. All covered Intel processors use [the same x87 functions](CLAIM.md#intel-x87-results). What an x87 function does outside its domain may still vary. FSIN reports underflow (SDM 1 Table C-2 against 2 FSIN and APM 5), and FPTAN of a NaN pushes the NaN (against both manuals).
 - **N10.** A transcendental x87 result is inexact unless it or the only operand is zero or infinite. Its error counts in units of a full significand even if it is denormal.
 - **N11.** On AMD it is off by less than one unit when rounded to nearest (APM 1 6.4.5.1 allows a whole unit), and angles are reduced with Intel's 66 bits of π (it names no exception for large angles).
 - **N12.** On Intel a logarithm with a factor is within 1.85 units in the other rounding modes (SDM 1 8.3.10 is silent).
