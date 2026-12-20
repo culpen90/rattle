@@ -82,7 +82,7 @@ unfoldable pub plainCpu : (e : Evidence) (id : Nat) → CpuModel
 plainCpu e id = CpuModel-asReported record {
   vendor = plainVendor e;
   cpuid = plainLeaves e id;
-  result = λ f n x. Option.getD (Evidence-knownResult f n x e) (0 # n);
+  result = λ f n x. Option.getD (Evidence-knownResult (plainVendor e) f n x e) (0 # n);
   lacksMsr = λ _. true;
   features = λ _. false;
   vmx = VmxSupport-absent;

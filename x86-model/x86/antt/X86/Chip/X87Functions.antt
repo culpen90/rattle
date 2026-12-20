@@ -14,7 +14,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Config.ChipResult.{ChipResult}
 use X86.Config.ChipResult.ChipResult.{
-  atan, cos, exp2m1, log2, log2p1, pairedCos, pairedSin, sin, tan,
+  atan, cos, exp2m1, log2, log2p1, looseFunctions, pairedCos, pairedSin, sin, tan,
 }
 use X86.Init.{
   Bool, Int, List, Nat, Option, [], addInt, addNat, divNat, eqBits, eqBool, eqNat, false, max,
@@ -186,3 +186,20 @@ answer m f inputs =
           let wanted = Extended.round c [] (Ratio-exact x.1) in
           Bits.toNat (step c x.0 wanted) + (if wanted.up && setsC1 m f then 32 else 0)
     ]
+
+-- The eight instructions, including both results of FSINCOS, use the tight error bound.
+unfoldable pub knownResult :
+    (m : X87Functions) (f : ChipResult) (width : Nat) (inputs : List Nat) → Option (Bits width)
+knownResult m f width inputs = elim f as (λ _. Option (Bits width)) [
+  | sin ↦ some (Bits.ofNat width (answer m f inputs))
+  | cos ↦ some (Bits.ofNat width (answer m f inputs))
+  | tan ↦ some (Bits.ofNat width (answer m f inputs))
+  | atan ↦ some (Bits.ofNat width (answer m f inputs))
+  | exp2m1 ↦ some (Bits.ofNat width (answer m f inputs))
+  | log2 ↦ some (Bits.ofNat width (answer m f inputs))
+  | log2p1 ↦ some (Bits.ofNat width (answer m f inputs))
+  | pairedSin ↦ some (Bits.ofNat width (answer m f inputs))
+  | pairedCos ↦ some (Bits.ofNat width (answer m f inputs))
+  | looseFunctions ↦ some (Bits.ofNat width 0)
+  | _ ↦ none
+]

@@ -56,7 +56,7 @@ def cpuOf (leaves : Leaves) : CpuModel :=
   let cpu : CpuModel := ⟨vendor, cpuid, fun _ _ _ => 0, fun _ => true, fun _ => false, .absent⟩
   { cpu with
     features f := cpu.reports f || (unlisted cpu).contains f
-    result f n xs := (cpu.evidence.knownResult f n xs).getD 0 }
+    result f n xs := (cpu.evidence.knownResult vendor f n xs).getD 0 }
 
 def hasTiles (cpu : CpuModel) : Bool :=
   [.xfd, .amxTile].all cpu.has && cpu.disableable.bit 18 && cpu.userComponents.field 17 2 == 3
@@ -91,7 +91,8 @@ theorem hostOf_valid {leaves} (ok : supported (cpuOf leaves) = true) :
   have ⟨ok, enabled⟩ := Bool.and_eq_true_iff.1 ok
   have ⟨ok, fits⟩ := Bool.and_eq_true_iff.1 ok
   simp only [Bool.and_eq_true, decide_eq_true_eq] at ok
-  refine ⟨⟨fun _ _ _ => id, nofun, fun _ => rfl,
+  refine ⟨⟨fun _ _ _ => id, fun _ _ _ _ _ h =>
+    congrArg (·.getD 0) ((cpuOf leaves).evidence_knownResult h), fun _ => rfl,
     fun _ => ok.1.1, fun _ _ on => Bool.or_eq_true_iff.2 (.inl on), fun _ _ _ _ => rfl,
     fun _ _ => rfl, ?_, fun _ _ => fits, fun _ _ _ => Subsingleton.elim (α := Fin 1) ..,
     fun _ => ok.1.2, ?_⟩, fun _ => ok.2, fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ => rfl,

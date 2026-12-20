@@ -114,13 +114,11 @@ def Chip.functions (chip : Chip) : X87Functions :=
 /-- The chip's answer, where it is known exactly. A chip without the instruction is never asked. -/
 def Chip.knownResult (chip : Chip) (f : ChipResult) (width : Nat) (inputs : List Nat) :
     Option (Bits width) :=
-  match f with
+  (chip.functions.knownResult f width inputs).or <| match f with
   | .rcp => some (Bits.ofNat width (Estimates.coarseOn chip 1 inputs))
   | .rsqrt => some (Bits.ofNat width (Estimates.coarseOn chip 2 inputs))
   | .rcp14 => some (Bits.ofNat width (Estimates.fineAt width 1 inputs))
   | .rsqrt14 => some (Bits.ofNat width (Estimates.fineAt width 2 inputs))
-  | .sin | .cos | .tan | .atan | .exp2m1 | .log2 | .log2p1 | .pairedSin | .pairedCos =>
-    some (Bits.ofNat width (chip.functions.answer f inputs))
   | _ => (chip.undefinedResult width (fun i => inputs.getD i 0) f).map (Bits.ofNat width)
 
 end X86

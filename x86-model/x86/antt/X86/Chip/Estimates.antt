@@ -18,9 +18,7 @@ use X86.Chip.Results.{Chip-undefinedResult}
 use X86.Chip.X87Functions
 use X86.Chip.X87Functions.{X87Functions}
 use X86.Config.ChipResult.{ChipResult}
-use X86.Config.ChipResult.ChipResult.{
-  atan, cos, exp2m1, log2, log2p1, pairedCos, pairedSin, rcp, rcp14, rsqrt, rsqrt14, sin, tan,
-}
+use X86.Config.ChipResult.ChipResult.{rcp, rcp14, rsqrt, rsqrt14}
 use X86.Init.{
   List, Nat, Option, [], addNat, divNat, eqNat, modNat, mulNat, some, subNat, if◌then◌else◌, ◌%◌,
   ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌^◌, ◌∷◌,
@@ -181,20 +179,14 @@ Chip-functions chip = if Chip.isIntel chip then IntelFunctions.all else AmdFunct
 -- The chip's answer, where it is known exactly. A chip without the instruction is never asked.
 unfoldable pub Chip-knownResult :
     (chip : Chip) (f : ChipResult) (width : Nat) (inputs : List Nat) → Option (Bits width)
-Chip-knownResult chip f width inputs = elim f as (λ _. Option (Bits width)) [
-  | rcp ↦ some (Bits.ofNat width (coarseOn chip 1 inputs))
-  | rsqrt ↦ some (Bits.ofNat width (coarseOn chip 2 inputs))
-  | rcp14 ↦ some (Bits.ofNat width (fineAt width 1 inputs))
-  | rsqrt14 ↦ some (Bits.ofNat width (fineAt width 2 inputs))
-  | sin ↦ some (Bits.ofNat width (X87Functions.answer (Chip-functions chip) f inputs))
-  | cos ↦ some (Bits.ofNat width (X87Functions.answer (Chip-functions chip) f inputs))
-  | tan ↦ some (Bits.ofNat width (X87Functions.answer (Chip-functions chip) f inputs))
-  | atan ↦ some (Bits.ofNat width (X87Functions.answer (Chip-functions chip) f inputs))
-  | exp2m1 ↦ some (Bits.ofNat width (X87Functions.answer (Chip-functions chip) f inputs))
-  | log2 ↦ some (Bits.ofNat width (X87Functions.answer (Chip-functions chip) f inputs))
-  | log2p1 ↦ some (Bits.ofNat width (X87Functions.answer (Chip-functions chip) f inputs))
-  | pairedSin ↦ some (Bits.ofNat width (X87Functions.answer (Chip-functions chip) f inputs))
-  | pairedCos ↦ some (Bits.ofNat width (X87Functions.answer (Chip-functions chip) f inputs))
-  | _ ↦
-      Option.map (Bits.ofNat width) (Chip-undefinedResult chip width (λ i. List.getD inputs i 0) f)
-]
+Chip-knownResult chip f width inputs =
+    Option.or (X87Functions.knownResult (Chip-functions chip) f width inputs)
+      (elim f as (λ _. Option (Bits width)) [
+        | rcp ↦ some (Bits.ofNat width (coarseOn chip 1 inputs))
+        | rsqrt ↦ some (Bits.ofNat width (coarseOn chip 2 inputs))
+        | rcp14 ↦ some (Bits.ofNat width (fineAt width 1 inputs))
+        | rsqrt14 ↦ some (Bits.ofNat width (fineAt width 2 inputs))
+        | _ ↦
+            Option.map (Bits.ofNat width)
+              (Chip-undefinedResult chip width (λ i. List.getD inputs i 0) f)
+      ])

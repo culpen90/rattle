@@ -58,15 +58,18 @@ use X86.Chip.Chip
 use X86.Chip.Chip.{Chip, Vendor-chipFeatures, Vendor-chips, eqChip}
 use X86.Chip.Covered.{CpuModel-covered}
 use X86.Chip.Estimates.{Chip-knownResult}
+use X86.Chip.IntelFunctions
 use X86.Chip.Standing.{Profile-seenOn, Vendor-profile}
 use X86.Chip.VmxValid.{CpuModel-ValidVmx, VmxSupport-Reads}
+use X86.Chip.X87Functions
 use X86.Config.ChipResult.{ChipResult}
 use X86.Config.Choice.{Choice}
 use X86.Config.Config
 use X86.Config.Config.{
   Config, CpuModel, CpuModel-apicId, CpuModel-has, CpuModel-lastLeaf, CpuModel-modelLeaf,
-  CpuModel-physBits, CpuModel-reports,
+  CpuModel-physBits, CpuModel-reports, Vendor,
 }
+use X86.Config.Config.Vendor.{amd, intel}
 use X86.Config.Feature
 use X86.Config.Feature.{CpuidReg, CpuidResult-get, Feature}
 use X86.Config.Profile
@@ -79,7 +82,8 @@ use X86.Std.List
 -- What a configuration is held to.
 pub data Evidence : Type 0 where
   -- The vendor's manual, less what docs/CLAIM.md and docs/GUESTS.md assume and docs/COVERAGE.md
-  -- lists as narrower, plus behaviour that its chips showed beyond it.
+  -- lists as narrower, plus behaviour that its chips showed beyond it. On Intel this includes
+  -- the fitted x87 functions, even without a measured family.
   manual : Evidence
   -- As `manual`, for processors that all belong to this family: settled as `Chip/Standing` says,
   -- and with its exact results. docs/CLAIM.md says what this rests on.
@@ -101,15 +105,21 @@ CpuModel-profile c (measured family) = Profile-seenOn (Vendor-profile c.vendor) 
 
 -- The value a result must have, if the evidence fixes one.
 unfoldable pub Evidence-knownResult :
-    (f : ChipResult) (width : Nat) (inputs : List Nat) → Evidence → Option (Bits width)
-Evidence-knownResult f width inputs manual = none
-Evidence-knownResult f width inputs (measured family) = Chip-knownResult family f width inputs
+    (vendor : Vendor) (f : ChipResult) (width : Nat) (inputs : List Nat)
+    → Evidence
+    → Option (Bits width)
+Evidence-knownResult vendor f width inputs manual = elim vendor [
+  | intel ↦ X87Functions.knownResult IntelFunctions.all f width inputs
+  | amd ↦ none
+]
+Evidence-knownResult vendor f width inputs (measured family) =
+    Chip-knownResult family f width inputs
 
 -- The configuration could describe a real system.
 pub record Config-Valid {n : Nat} (cfg : Config n) (e : Evidence) : Type 0 where
   pub profileCovers : (i : Fin n) → Profile.Le (CpuModel-profile (cfg.cpu i) e) cfg.profile
   pub resultFixed : (i : Fin n) (f : ChipResult) (width : Nat) (inputs : List Nat) (y : Bits width)
-      → Evidence-knownResult f width inputs e ≡ some y
+      → Evidence-knownResult (cfg.cpu i).vendor f width inputs e ≡ some y
       → (cfg.cpu i).result f width inputs ≡ y
   pub fits : (i : Fin n) → CpuModel-fits (cfg.cpu i) e ≡ true
   pub covered : (i : Fin n) → CpuModel-covered (cfg.cpu i) ≡ true
