@@ -1,5 +1,7 @@
 # Rattle
 
+**[Fork checklist](https://github.com/culpen90/rattle/issues/1)** · Track work on this fork and open the [original issues](https://github.com/anthropics/rattle/issues) for context.
+
 Research preview. Not maintained and not accepting contributions.
 
 > [!WARNING]
